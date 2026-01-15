@@ -1,0 +1,25 @@
+# Binance Crypto Tracker Dependencies
+# ====================================
+
+# Core - Required
+websockets>=12.0          # Real-time WebSocket streaming
+requests>=2.31.0          # Historical REST API fetching
+
+# Optional - For enhanced LLM integration
+# Uncomment the ones you need for your AI trading tools
+
+# --- OpenAI Integration ---
+# openai>=1.0.0
+
+# --- Anthropic Claude Integration ---
+# anthropic>=0.18.0
+
+# --- Async HTTP (alternative to requests) ---
+# aiohttp>=3.9.0
+
+# --- Data Analysis ---
+# pandas>=2.0.0
+# numpy>=1.24.0
+
+# --- Environment Variables ---
+# python-dotenv>=1.0.0
