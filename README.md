@@ -267,13 +267,148 @@ binance_crypto_tracker/
     └── realtime/                  # Real-time CSV snapshots
 ```
 
-## Data Sources
+## 📊 Data Sources (Binance APIs)
 
-| Type | Endpoint | Method | Data Range |
-|------|----------|--------|------------|
-| Tickers | `/api/v3/ticker/24hr` | REST | Current 24hr |
-| Klines | `/api/v3/klines` | REST | 2017 → Present |
-| Live Stream | `!ticker@arr` | WebSocket | Real-time |
+This system fetches data from the official Binance public APIs:
+
+### 🌐 API Endpoints
+
+| Category | Endpoint | Method | Description |
+|----------|----------|--------|-------------|
+| **Base URL (REST)** | `https://api.binance.com` | - | Primary REST API |
+| **Base URL (WebSocket)** | `wss://stream.binance.com:9443` | - | Primary WebSocket |
+
+### 1. 💰 **Ticker Data** (REST API)
+
+#### 24hr Ticker Statistics
+- **Endpoint**: `GET /api/v3/ticker/24hr`
+- **Description**: 24-hour rolling window price change statistics
+- **Data Fields**:
+  - `symbol` - Trading pair (e.g., BTCUSDT)
+  - `priceChange` - Price change in 24hr
+  - `priceChangePercent` - Price change percentage
+  - `weightedAvgPrice` - Weighted average price
+  - `prevClosePrice` - Previous close price
+  - `lastPrice` - Latest price
+  - `bidPrice` / `askPrice` - Best bid/ask
+  - `openPrice` / `highPrice` / `lowPrice` / `closePrice` - OHLC
+  - `volume` / `quoteVolume` - Trading volume
+  - `openTime` / `closeTime` - Time window
+  - `count` - Number of trades
+
+```python
+# Example: Fetch all tickers
+GET https://api.binance.com/api/v3/ticker/24hr
+
+# Example: Fetch single ticker
+GET https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT
+```
+
+### 2. 📈 **Klines/Candlestick Data** (REST API)
+
+#### Historical OHLCV Data
+- **Endpoint**: `GET /api/v3/klines`
+- **Description**: Kline/candlestick bars for a symbol
+- **Data Range**: 2017 → Present (since Binance launch)
+- **Max per Request**: 1000 candles
+- **Data Fields**:
+  - `openTime` - Candle open timestamp
+  - `open` / `high` / `low` / `close` - OHLC prices
+  - `volume` - Base asset volume
+  - `closeTime` - Candle close timestamp
+  - `quoteVolume` - Quote asset volume
+  - `trades` - Number of trades
+  - `takerBuyBaseVolume` - Taker buy base volume
+  - `takerBuyQuoteVolume` - Taker buy quote volume
+
+```python
+# Example: Fetch hourly candles
+GET https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000
+
+# Example: Fetch with time range
+GET https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=1609459200000&endTime=1640995200000
+```
+
+#### Supported Intervals
+| Interval | Code | Description |
+|----------|------|-------------|
+| 1 minute | `1m` | Ultra short-term |
+| 3 minutes | `3m` | Short-term |
+| 5 minutes | `5m` | Scalping |
+| 15 minutes | `15m` | Intraday |
+| 30 minutes | `30m` | Intraday |
+| 1 hour | `1h` | Swing trading |
+| 2 hours | `2h` | Swing trading |
+| 4 hours | `4h` | Position trading |
+| 6 hours | `6h` | Position trading |
+| 8 hours | `8h` | Position trading |
+| 12 hours | `12h` | Daily analysis |
+| 1 day | `1d` | Long-term |
+| 3 days | `3d` | Long-term |
+| 1 week | `1w` | Macro trends |
+| 1 month | `1M` | Macro trends |
+
+### 3. 🔴 **Real-Time Streams** (WebSocket)
+
+#### All Market Tickers Stream
+- **Stream**: `!ticker@arr`
+- **URL**: `wss://stream.binance.com:9443/ws/!ticker@arr`
+- **Description**: 24hr rolling window ticker statistics for all symbols
+- **Update Frequency**: ~1 second
+- **Data Fields**: Same as REST ticker endpoint
+
+```python
+# WebSocket connection
+wss://stream.binance.com:9443/ws/!ticker@arr
+
+# Combined streams
+wss://stream.binance.com:9443/stream?streams=btcusdt@ticker/ethusdt@ticker
+```
+
+#### Individual Symbol Streams
+| Stream | Format | Description |
+|--------|--------|-------------|
+| Aggregate Trade | `<symbol>@aggTrade` | Real-time trades |
+| Trade | `<symbol>@trade` | Individual trades |
+| Kline | `<symbol>@kline_<interval>` | Candlestick updates |
+| Mini Ticker | `<symbol>@miniTicker` | Compact 24hr stats |
+| Ticker | `<symbol>@ticker` | Full 24hr stats |
+| Book Ticker | `<symbol>@bookTicker` | Best bid/ask |
+| Depth | `<symbol>@depth<levels>` | Order book |
+
+### 4. 📋 **Exchange Information** (REST API)
+
+#### Exchange Info
+- **Endpoint**: `GET /api/v3/exchangeInfo`
+- **Description**: Current exchange trading rules and symbol information
+- **Data Fields**:
+  - `symbols` - All trading pairs
+  - `filters` - Trading filters (price, quantity, etc.)
+  - `permissions` - Trading permissions
+  - `status` - Symbol trading status
+
+```python
+# Example: Fetch exchange info
+GET https://api.binance.com/api/v3/exchangeInfo
+
+# Example: Fetch specific symbols
+GET https://api.binance.com/api/v3/exchangeInfo?symbols=["BTCUSDT","ETHUSDT"]
+```
+
+### 🔧 API Usage in This Project
+
+| Feature | API Used | Purpose |
+|---------|----------|---------|
+| Historical Backfill | `/api/v3/klines` | Fetch OHLCV history |
+| Current Snapshot | `/api/v3/ticker/24hr` | Get 24hr statistics |
+| Live Streaming | `!ticker@arr` WebSocket | Real-time updates |
+| Symbol Discovery | `/api/v3/ticker/24hr` | Find top volume pairs |
+
+### 📚 Official Documentation
+
+- **REST API**: https://developers.binance.com/docs/binance-spot-api-docs/rest-api
+- **WebSocket Streams**: https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams
+- **General Info**: https://developers.binance.com/docs/binance-spot-api-docs/general-info
 
 ## Filtering Criteria
 
